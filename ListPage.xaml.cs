@@ -1,4 +1,3 @@
-using SQLite;
 using PorcilescuIonelaDeliaLab7.Data;
 using PorcilescuIonelaDeliaLab7.Models;
 
@@ -6,15 +5,14 @@ namespace PorcilescuIonelaDeliaLab7;
 
 public partial class ListPage : ContentPage, IQueryAttributable
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListPage(ShoppingListDatabase database)
+    public ListPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
-    // Primește parametrii transmiși prin GoToAsync
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (query.TryGetValue("ShopList", out var value) && value is ShopList slist)
@@ -45,14 +43,13 @@ public partial class ListPage : ContentPage, IQueryAttributable
 
         try
         {
-            await database.SaveShopListAsync(slist);
+            await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
         }
-        catch (SQLiteException)
+        catch (HttpRequestException ex)
         {
-            // descrierea trebuie să fie unică (atributul [Unique])
             await DisplayAlertAsync("Eroare",
-                "Există deja o listă cu această descriere.", "OK");
+                $"Lista nu a putut fi salvată: {ex.Message}", "OK");
         }
     }
 
@@ -60,7 +57,6 @@ public partial class ListPage : ContentPage, IQueryAttributable
     {
         var slist = (ShopList)BindingContext;
 
-        // o listă nouă, nesalvată (ID = 0), nu există încă în baza de date
         if (slist.ID != 0)
         {
             bool confirm = await DisplayAlertAsync("Confirmare",
@@ -69,7 +65,16 @@ public partial class ListPage : ContentPage, IQueryAttributable
             if (!confirm)
                 return;
 
-            await database.DeleteShopListAsync(slist);
+            try
+            {
+                await service.DeleteShopListAsync(slist);
+            }
+            catch (HttpRequestException ex)
+            {
+                await DisplayAlertAsync("Eroare",
+                    $"Lista nu a putut fi ștearsă: {ex.Message}", "OK");
+                return;
+            }
         }
 
         await Shell.Current.GoToAsync("..");

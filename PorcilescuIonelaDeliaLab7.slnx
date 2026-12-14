@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="PorcilescuIonelaDeliaLab7.csproj" />
+  <Project Path="ShoppingListAPI/ShoppingListAPI.csproj" Id="e8c718b9-a1f2-4377-8820-127df26542ca" />
 </Solution>
