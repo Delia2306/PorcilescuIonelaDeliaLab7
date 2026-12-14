@@ -46,10 +46,19 @@ public partial class ListPage : ContentPage, IQueryAttributable
             await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
         }
+        catch (InvalidOperationException ex)
+        {
+            await DisplayAlertAsync("Eroare", ex.Message, "OK");
+        }
         catch (HttpRequestException ex)
         {
             await DisplayAlertAsync("Eroare",
                 $"Lista nu a putut fi salvată: {ex.Message}", "OK");
+        }
+        catch (TaskCanceledException)
+        {
+            await DisplayAlertAsync("Eroare",
+                "Serverul nu răspunde. Încercați din nou.", "OK");
         }
     }
 

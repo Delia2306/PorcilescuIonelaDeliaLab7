@@ -65,24 +65,55 @@ public partial class ListEntryPage : ContentPage
     {
         try
         {
-            var lists = await service.GetShopListsAsync();
-
             if (string.IsNullOrWhiteSpace(e.NewTextValue))
             {
-                collectionView.ItemsSource = lists;
+                collectionView.ItemsSource = await service.GetShopListsAsync();
             }
             else
             {
-                collectionView.ItemsSource = lists
-                    .Where(x => x.Description.Contains(
-                        e.NewTextValue, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+                collectionView.ItemsSource = await service.SearchShopListsAsync(e.NewTextValue);
             }
         }
         catch (HttpRequestException ex)
         {
             await DisplayAlertAsync("Eroare",
                 $"Căutarea nu a putut fi efectuată: {ex.Message}", "OK");
+        }
+        catch (TaskCanceledException)
+        {
+            await DisplayAlertAsync("Eroare",
+                "Serverul nu răspunde. Încercați din nou.", "OK");
+        }
+    }
+
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchBar.Text))
+            {
+                collectionView.ItemsSource =
+                    await service.GetShopListsAsync();
+            }
+            else
+            {
+                collectionView.ItemsSource =
+                    await service.SearchShopListsAsync(searchBar.Text);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Listele nu au putut fi reîmprospătate: {ex.Message}", "OK");
+        }
+        catch (TaskCanceledException)
+        {
+            await DisplayAlertAsync("Eroare",
+                "Serverul nu răspunde. Încercați din nou.", "OK");
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
         }
     }
 }

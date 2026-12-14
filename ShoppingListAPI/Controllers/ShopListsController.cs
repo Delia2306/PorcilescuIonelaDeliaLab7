@@ -21,7 +21,16 @@ public class ShopListsController : ControllerBase
     {
         return await _context.ShopList.ToListAsync();
     }
-    
+
+    // GET: api/ShopLists/search?text=lapte
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<ShopList>>> SearchShopLists(string text)
+    {
+        return await _context.ShopList
+            .Where(s => s.Description.Contains(text))
+            .ToListAsync();
+    }
+
     // GET: api/ShopLists/5
     [HttpGet("{id}")]
     public async Task<ActionResult<ShopList>> GetShopList(int id)
@@ -44,6 +53,12 @@ public class ShopListsController : ControllerBase
         if (id != shoplist.ID)
         {
             return BadRequest();
+        }
+
+        if (await _context.ShopList.AnyAsync(
+            s => s.Description == shoplist.Description && s.ID != id))
+        {
+            return Conflict("Există deja o listă cu această descriere.");
         }
 
         _context.Entry(shoplist).State = EntityState.Modified;
@@ -69,9 +84,16 @@ public class ShopListsController : ControllerBase
 
     // POST: api/ShopLists
     // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
+
     [HttpPost]
     public async Task<ActionResult<ShopList>> PostShopList(ShopList shoplist)
     {
+        if (await _context.ShopList.AnyAsync(
+            s => s.Description == shoplist.Description))
+        {
+            return Conflict("Există deja o listă cu această descriere.");
+        }
+
         _context.ShopList.Add(shoplist);
         await _context.SaveChangesAsync();
 
